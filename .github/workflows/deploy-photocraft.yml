@@ -1,0 +1,53 @@
+name: Deploy PhotoCraft Web to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "docs/**"
+      - ".github/workflows/deploy-photocraft.yml"
+  workflow_dispatch:
+
+permissions:
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Assemble site with app/snippets mirror
+        env:
+          SOURCE_DIR: docs
+          OUT_DIR: _site_photocraft
+        run: |
+          rm -rf "$OUT_DIR"
+          mkdir -p "$OUT_DIR"
+          cp -a "$SOURCE_DIR/." "$OUT_DIR/"
+
+          if [ -d "$OUT_DIR/snippets" ]; then
+            mkdir -p "$OUT_DIR/app/snippets"
+            cp -rn "$OUT_DIR/snippets/." "$OUT_DIR/app/snippets/"
+          fi
+
+          ls -la "$OUT_DIR/app/snippets"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site_photocraft
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
